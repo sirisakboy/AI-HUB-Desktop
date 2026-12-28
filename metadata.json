@@ -1,0 +1,6 @@
+{
+  "name": "AI Hub Desktop",
+  "description": "Bilingual desktop workbench inspired by SilentCoderHere/aihub featuring multi-service tabs, split view, custom JS/CSS injection, hosts ad-blocker, JSON backup/restore, and Electron packaging scripts.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
