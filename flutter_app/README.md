@@ -10,10 +10,26 @@
 
 ## วิธีรันในเครื่อง (มี Flutter ติดตั้งแล้ว)
 
+### บน Linux / Kali Linux (Desktop)
+ติดตั้ง WebKitGTK 4.1 สำหรับหน้าต่าง WebView ในแอปก่อน:
+
+```bash
+sudo apt update
+sudo apt install -y libwebkit2gtk-4.1-dev
+
+cd flutter_app
+flutter pub get
+flutter run -d linux
+```
+
+> บน Linux/Windows แอปจะใช้ `desktop_webview_window` เปิดหน้าต่าง Native WebKitGTK / WebView2 โดยไม่ติดข้อจำกัด iframe (`X-Frame-Options` / `CSP`)
+
+### บน Android / iOS
+
 ```bash
 cd flutter_app
 
-# สร้างโฟลเดอร์ platform ของ Android และ iOS
+# สร้างโฟลเดอร์ platform (ถ้ายังไม่มี)
 flutter create --platforms=android,ios .
 
 # ดาวน์โหลดแพ็กเกจ

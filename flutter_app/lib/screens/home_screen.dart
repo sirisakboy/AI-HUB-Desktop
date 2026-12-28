@@ -1,5 +1,8 @@
+import 'package:desktop_webview_window/desktop_webview_window.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../models/ai_service.dart';
 import '../services/catalog_service.dart';
 import '../services/storage_service.dart';
@@ -102,7 +105,67 @@ class _HomeScreenState extends State<HomeScreen> {
     await StorageService.save(next);
   }
 
-  void _openInApp(AIService service) {
+  bool get _isDesktopWebViewPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.windows);
+
+  final Map<String, Webview> _desktopWindows = {};
+
+  Future<void> _openInApp(AIService service) async {
+    // Linux / Windows: open in a native WebKitGTK / WebView2 app window
+    if (_isDesktopWebViewPlatform) {
+      if (_desktopWindows.containsKey(service.id)) {
+        _showMessage(
+          _state.isThai
+              ? '${service.name} เปิดอยู่แล้วในหน้าต่างแยก'
+              : '${service.name} is already open in a window',
+        );
+        return;
+      }
+      try {
+        final webview = await WebviewWindow.create(
+          configuration: CreateConfiguration(
+            windowWidth: 1280,
+            windowHeight: 820,
+            title: '${service.name} — AI Hub',
+            brightness: Brightness.dark,
+          ),
+        );
+        _desktopWindows[service.id] = webview;
+        webview.onClose.whenComplete(() {
+          if (mounted) {
+            setState(() => _desktopWindows.remove(service.id));
+          } else {
+            _desktopWindows.remove(service.id);
+          }
+        });
+        webview.launch(service.url);
+        setState(() {});
+      } catch (_) {
+        _showMessage(
+          _state.isThai
+              ? 'เปิดหน้าต่างในแอปไม่สำเร็จ กำลังเปิดในเบราว์เซอร์แทน'
+              : 'Could not open native window — opening in browser',
+        );
+        await launchUrl(
+          Uri.parse(service.url),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      return;
+    }
+
+    // Web or platforms without a registered webview_flutter backend
+    if (kIsWeb || WebViewPlatform.instance == null) {
+      await launchUrl(
+        Uri.parse(service.url),
+        mode: LaunchMode.externalApplication,
+      );
+      return;
+    }
+
+    // Android / iOS / macOS: open inside multi-tab embedded WebView
     setState(() {
       if (!_openTabs.any((t) => t.id == service.id)) {
         _openTabs.add(service);
@@ -220,7 +283,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return Stack(
       children: [
         _buildHomeScaffold(th),
-        if (_openTabs.isNotEmpty && _activeTabId != null)
+        if (_openTabs.isNotEmpty &&
+            _activeTabId != null &&
+            !kIsWeb &&
+            WebViewPlatform.instance != null)
           Positioned.fill(
             child: InAppWebViewScreen(
               tabs: _openTabs,
